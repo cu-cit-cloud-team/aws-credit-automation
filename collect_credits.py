@@ -54,11 +54,12 @@ async def scrape_credits(page):
     """Navigate to credits page and extract credit rows. Returns (status, credits)."""
     try:
         await page.goto(CREDITS_URL, wait_until="domcontentloaded", timeout=60000)
-        await page.wait_for_timeout(2000)
+        # Wait for any redirects to settle (SCP blocks redirect after initial load)
+        await page.wait_for_timeout(5000)
     except Exception:
         return "error: timed out loading billing page (possibly blocked by SCP)", []
 
-    # Check for SCP/access error on the credits page
+    # Check for SCP/access error after redirects have settled
     page_text = await page.inner_text("body")
     if "something went wrong" in page_text.lower():
         return "error: billing page blocked (SCP or permissions issue)", []
@@ -106,7 +107,8 @@ async def main():
                 async with context.expect_page(timeout=30000) as new_page_info:
                     await acct["element"].click()
                 console_page = await new_page_info.value
-                await console_page.wait_for_load_state("domcontentloaded", timeout=60000)
+                # Wait for SSO federation redirects to complete and land on the console
+                await console_page.wait_for_url("**/console.aws.amazon.com/**", timeout=60000)
 
                 status, credits = await scrape_credits(console_page)
                 report[label] = {"status": status, "credits": credits}
