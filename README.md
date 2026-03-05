@@ -18,6 +18,10 @@ pip install playwright
 playwright install chromium
 ```
 
+## Configuration
+
+The script uses the `AWSAdministratorAccess` permission set by default. If your accounts use a different permission set, update the reference in `collect_credits.py` (search for `AWSAdministratorAccess`).
+
 ## Usage
 
 ### 1. Launch Chrome with remote debugging
