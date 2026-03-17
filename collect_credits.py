@@ -2,17 +2,24 @@
 Collect AWS credit info across all accounts from AWS Identity Center portal.
 
 Prerequisites:
-  1. Chrome running with: google-chrome --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-debug-profile
-  2. Already logged into your AWS Identity Center portal page
-  3. pip install playwright
+  1. Chrome running with on the Docker/devcontainer host: 
+       google-chrome --remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 --user-data-dir=/tmp/chrome-debug-profile
+  2. Already logged into your AWS Identity Center portal page in that Chrome instance.
+  3. This project running as a devcontainer (Docker container) in VS Code
 """
 
 import asyncio
 import json
+import os
 from playwright.async_api import async_playwright
 
-CDP_URL = "http://localhost:9222"
+# This is the IP address of the Docker host from the perspective of the devcontainer.
+#  Adjust if needed.
+CDP_URL = os.environ.get("CDP_URL", "http://localhost:9222")
+
 CREDITS_URL = "https://us-east-1.console.aws.amazon.com/billing/home#/credits"
+
+TARGET_ROLE = os.environ.get("TARGET_ROLE", "AWSAdministratorAccess")
 
 
 async def expand_all_accounts(portal):
@@ -28,14 +35,14 @@ async def expand_all_accounts(portal):
 
 
 async def get_admin_links(portal):
-    """Collect all AWSAdministratorAccess federation links with account info."""
+    """Collect all TARGET_ROLE federation links with account info."""
     links = portal.locator('a[data-testid="federation-link"]')
     results = []
     for i in range(await links.count()):
         link = links.nth(i)
         text = (await link.inner_text()).strip()
         href = await link.get_attribute("href") or ""
-        if "AWSAdministratorAccess" in text and "account_id=" in href:
+        if TARGET_ROLE in text and "account_id=" in href:
             acct_id = href.split("account_id=")[1].split("&")[0]
             # Get account name from the nearby account cell
             name = await link.evaluate("""el => {

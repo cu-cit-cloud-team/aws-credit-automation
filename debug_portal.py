@@ -1,11 +1,18 @@
 """Debug: inspect what appears after expanding an account on the SSO portal."""
 
 import asyncio
+import os
 from playwright.async_api import async_playwright
+
+# This is the IP address of the Docker host from the perspective of the devcontainer.
+#  Adjust if needed.
+CDP_URL = os.environ.get("CDP_URL", "http://localhost:9222")
+
+TARGET_ROLE = os.environ.get("TARGET_ROLE", "AWSAdministratorAccess")
 
 async def main():
     async with async_playwright() as p:
-        browser = await p.chromium.connect_over_cdp("http://localhost:9222")
+        browser = await p.chromium.connect_over_cdp(CDP_URL)
         context = browser.contexts[0]
         portal = context.pages[0]
         await portal.wait_for_load_state("networkidle")
@@ -20,9 +27,9 @@ async def main():
         print("--- PARENT HTML (first 5000 chars) ---")
         print(parent_html[:5000])
 
-        # Also search the whole page for "AWSAdministratorAccess" text
-        print("\n--- ELEMENTS CONTAINING 'AWSAdministratorAccess' ---")
-        matches = portal.locator("text=AWSAdministratorAccess")
+        # Also search the whole page for TARGET_ROLE text
+        print(f"\n--- ELEMENTS CONTAINING '{TARGET_ROLE}' ---")
+        matches = portal.locator(f"text={TARGET_ROLE}")
         count = await matches.count()
         print(f"Found {count} matches")
         for i in range(min(count, 3)):
